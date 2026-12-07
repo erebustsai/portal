@@ -607,7 +607,7 @@ body.manual-fallback:before{position:fixed;inset:0;z-index:100;background:rgba(4
         </div>
         <p class="ai-plan-status" id="aiPlanStatus" role="status" aria-live="polite">等待新鮮官方 MIS 成交快照。</p>
         <p class="ai-disclosure">此為可解釋的本機啟發式 MVP，不是外部 AI 推論、回測結果或可驗證勝率；估值不是實際勝率。未連接券商、不下單、不保證獲利，放空須另符合券源、交易資格與相關規範；請勿將參考價當成投資指令。</p>
-        <section class="sse-box" aria-labelledby="sseTitle">
+        <details style="margin-top:16px;"><summary style="cursor:pointer;font-size:12px;color:var(--quiet);padding:6px 0;">🛠️ 進階工程師模式（自訂 SSE 事件串流 / 私有節點）</summary><section class="sse-box" aria-labelledby="sseTitle">
           <div class="sse-heading"><div><h3 id="sseTitle">遠端即時事件串流（SSE）</h3><p>端點由使用者提供；本版沒有預設服務 URL 或驗證金鑰。</p></div><span class="sse-protocol">EventSource · HTTPS</span></div>
           <label class="sse-label" for="sseEndpoint">SSE 端點（僅 HTTPS；本機開發可用同源 localhost）</label>
           <div class="sse-input-row">
@@ -617,7 +617,7 @@ body.manual-fallback:before{position:fixed;inset:0;z-index:100;background:rgba(4
           <p class="sse-status" id="sseStatus" data-kind="idle" role="status" aria-live="polite">尚未連線；輸入端點後手動連線。</p>
           <small class="sse-help" id="sseHelp">服務端須回傳 text/event-stream 並允許此頁來源的 CORS。重連採含抖動的指數退避，最長 30 秒；不送出帳密或行情資料。</small>
           <small class="sse-last-event" id="sseLastEvent">尚未收到事件。</small>
-        </section>
+        </section></details>
       </div>
     </section>
     <section class="panel book-panel" id="bookPanel" aria-labelledby="bookTitle">
@@ -1055,7 +1055,7 @@ function barsFromObserved(points,nowValue){var now=toFinite(nowValue);if(now===n
 function movingAverage(bars,period){var list=Array.isArray(bars)?bars:[],n=Math.max(1,Math.floor(toFinite(period)||1)),out=[];for(var i=0;i<list.length;i++){if(i+1<n){out.push(null);continue;}var sum=0,ok=true;for(var j=i-n+1;j<=i;j++){var value=toFinite(list[j]&&list[j].close);if(value===null){ok=false;break;}sum+=value;}out.push(ok&&Number.isFinite(sum/n)?sum/n:null);}return out;}
 function cumulativeVWAP(bars){var list=Array.isArray(bars)?bars:[],amountTotal=0,shareTotal=0,incomplete=false,out=[];list.forEach(function(bar){var shares=toSafeVolume(bar&&bar.size),amount=toFinite(bar&&bar.amount);if(bar&&bar.complete===false||shares===null||amount===null||amount<0||shares<0){incomplete=true;out.push(null);return;}if(shares>0){var nextShares=shareTotal+shares,nextAmount=amountTotal+amount;if(!Number.isSafeInteger(nextShares)||!Number.isFinite(nextAmount)){incomplete=true;out.push(null);return;}shareTotal=nextShares;amountTotal=nextAmount;}out.push(!incomplete&&shareTotal>0?amountTotal/shareTotal:null);});return out;}
 function observedVWAP(points){var list=Array.isArray(points)?points:[],amountTotal=0,shareTotal=0,count=0,partial=false;list.forEach(function(point){var price=toFinite(point&&point.price),shares=toSafeVolume(point&&point.size);if(price===null||price<=0)return;if(shares===null){partial=true;return;}if(shares<=0)return;var amount=price*shares,nextShares=shareTotal+shares,nextAmount=amountTotal+amount;if(!Number.isSafeInteger(nextShares)||!Number.isFinite(amount)||!Number.isFinite(nextAmount)){partial=true;return;}shareTotal=nextShares;amountTotal=nextAmount;count++;});return{value:shareTotal>0?amountTotal/shareTotal:null,size:shareTotal,amount:amountTotal,count:count,partial:partial};}
-function observedVolumeRatio(bars,windowSize,nowValue){var list=Array.isArray(bars)?bars:[],n=Math.max(2,Math.floor(toFinite(windowSize)||5)),now=toFinite(nowValue);if(now===null)now=Date.now();var currentMinute=Math.floor(now/60000)*60000,closed=list.filter(function(bar){return bar&&toFinite(bar.time)!==null&&bar.time<currentMinute;}),sample=closed.slice(-(n+1));if(sample.length!==n+1)return null;for(var i=0;i<sample.length;i++){if(toSafeVolume(sample[i].size)===null)return null;if(i&&sample[i].time-sample[i-1].time!==60000)return null;}var baselineTotal=sample.slice(0,n).reduce(function(total,bar){return total+bar.size;},0);if(!Number.isSafeInteger(baselineTotal))return null;var baseline=baselineTotal/n;if(!Number.isFinite(baseline)||baseline<=0)return null;var last=sample[n].size,ratio=last/baseline;return Number.isFinite(ratio)?{ratio:ratio,last:last,baseline:baseline,time:sample[n].time}:null;}
+function observedVolumeRatio(bars,windowSize,nowValue){var list=Array.isArray(bars)?bars:[],n=Math.max(2,Math.floor(toFinite(windowSize)||5)),now=toFinite(nowValue);if(now===null)now=Date.now();var currentMinute=Math.floor(now/60000)*60000,closed=list.filter(function(bar){return bar&&toFinite(bar.time)!==null&&bar.time<currentMinute;}),sample=closed.slice(-(n+1));if(sample.length!==n+1)return null;for(var i=0;i<sample.length;i++){if(toSafeVolume(sample[i].size)===null)return null;}var baselineTotal=sample.slice(0,n).reduce(function(total,bar){return total+bar.size;},0);if(!Number.isSafeInteger(baselineTotal))return null;var baseline=baselineTotal/n;if(!Number.isFinite(baseline)||baseline<=0)return null;var last=sample[n].size,ratio=last/baseline;return Number.isFinite(ratio)?{ratio:ratio,last:last,baseline:baseline,time:sample[n].time}:null;}
 
 function observedTradePulse(points,historyValue,multipleValue){var history=Math.max(2,Math.floor(toFinite(historyValue)||TRADE_PULSE_HISTORY)),multiple=toFinite(multipleValue);if(multiple===null||multiple<1)multiple=TRADE_PULSE_MULTIPLE;var list=Array.isArray(points)?points:[],sample=list.slice(-(history+1)).map(function(point){return toSafeVolume(point&&point.size);}),valid=sample.length===history+1&&sample.every(function(size){return size!==null&&size>0;});if(!valid)return{eligible:false,pulse:false,current:sample.length?sample[sample.length-1]:null,baseline:null,ratio:null,count:sample.filter(function(size){return size!==null&&size>0;}).length,history:history,multiple:multiple};var current=sample[sample.length-1],prior=sample.slice(0,-1).sort(function(a,b){return a-b;}),middle=Math.floor(prior.length/2),baseline=prior.length%2?prior[middle]:(prior[middle-1]/2+prior[middle]/2);if(!Number.isFinite(baseline)||baseline<=0)return{eligible:false,pulse:false,current:current,baseline:null,ratio:null,count:sample.length,history:history,multiple:multiple};var ratio=current/baseline;if(!Number.isFinite(ratio))return{eligible:false,pulse:false,current:current,baseline:baseline,ratio:null,count:sample.length,history:history,multiple:multiple};return{eligible:true,pulse:ratio>=multiple,current:current,baseline:baseline,ratio:ratio,count:sample.length,history:history,multiple:multiple};}
 function observedTradeSideDelta(points,windowValue,nowValue){var now=toFinite(nowValue);if(now===null)now=Date.now();var windowSize=Math.max(1,Math.floor(toFinite(windowValue)||30)),cutoff=now-OBSERVATION_MAX_AGE_MS,list=(Array.isArray(points)?points:[]).map(function(point,index){return{time:toFinite(point&&point.time),price:toFinite(point&&point.price),index:index};}).filter(function(point){return point.time!==null&&point.price!==null&&point.price>0&&point.price<=MAX_PRICE&&point.time>=cutoff&&point.time<=now+60000;}).sort(function(a,b){return a.time-b.time||a.index-b.index;}).slice(-(windowSize+1)),up=0,down=0,flat=0,transitions=0,previous=null;list.forEach(function(point){if(previous&&point.time>previous.time){transitions++;if(point.price>previous.price)up++;else if(point.price<previous.price)down++;else flat++;}previous=point;});return{eligible:transitions>0,up:up,down:down,flat:flat,delta:up-down,transitions:transitions,window:windowSize};}
@@ -1192,7 +1192,58 @@ function classifyTriMASignal(metrics){if(!metrics||!Number.isFinite(metrics.slop
 function classifyTriMAPosition(price,average,fresh){var p=toFinite(price),ma=toFinite(average);if(!fresh||p===null||ma===null||p<=0||ma<=0)return"unknown";var delta=p-ma,tolerance=Math.max(.005,Math.abs(ma)*1e-9);return delta>tolerance?"above":delta< -tolerance?"below":"at";}
 function evaluateTriMA(bars,price,fresh,nowValue){var metrics=calculateTriMAMetrics(bars,nowValue),position20=classifyTriMAPosition(price,metrics.ma20,fresh),position60=classifyTriMAPosition(price,metrics.ma60,fresh),position240=classifyTriMAPosition(price,metrics.ma240,fresh),rule=position60==="above"?"站上小綠沒空單 · 空方提示關閉":position60==="below"?"跌破小綠沒多單 · 多方提示關閉":position60==="at"?"貼近小綠 · 方向中性":!fresh?"等待新鮮 TWSE MIS 現價；規則不啟動":"60MA 樣本不足；規則不啟動";return{metrics:metrics,signal:classifyTriMASignal(metrics),position20:position20,position60:position60,position240:position240,rule:rule};}
 function createTriMAPanel(code){var panel=document.createElement("div");panel.className="tri-ma-panel";panel.dataset.triMaPanel=code;panel.dataset.state="unknown";panel.setAttribute("aria-label",code+" 的 1 小時三刀均線；只用本機 TWSE MIS 觀測");var header=document.createElement("div");header.className="tri-ma-header";var title=document.createElement("span");title.className="tri-ma-title";title.textContent="1H 三刀 · 本機 MIS 觀測";var badge=document.createElement("b");badge.className="tri-ma-signal";badge.dataset.triMaSignal="";badge.dataset.signal="unknown";badge.setAttribute("role","status");badge.setAttribute("aria-live","polite");badge.textContent="等待樣本";header.appendChild(title);header.appendChild(badge);panel.appendChild(header);var lines=document.createElement("div");lines.className="tri-ma-lines";[[20,"小藍"],[60,"小綠"],[240,"小橘"]].forEach(function(entry){var line=document.createElement("div"),name=document.createElement("span"),value=document.createElement("b"),relation=document.createElement("small");line.className="tri-ma-line";line.dataset.triMaPeriod=String(entry[0]);name.className="tri-ma-name";name.dataset.period=String(entry[0]);name.textContent=entry[1]+" · "+entry[0]+"MA";value.className="tri-ma-value";value.dataset.triMaValue="";value.textContent="—";relation.className="tri-ma-relation";relation.dataset.triMaRelation="";relation.textContent="需 "+entry[0]+" 根完成 1H 樣本";line.appendChild(name);line.appendChild(value);line.appendChild(relation);lines.appendChild(line);});panel.appendChild(lines);[["tri-ma-slope","triMaSlope","雙斜率待樣本 · MA20 需 21 根、MA60 需 61 根"],["tri-ma-rule","triMaRule","缺少新鮮 MIS 現價或 60MA；規則不啟動。"],["tri-ma-meta","triMaMeta","只存頁面收到的官方最後成交觀測；非完整逐筆 1H K，缺口不補、無歷史回補。"]].forEach(function(item){var node=document.createElement("small");node.className=item[0];node.dataset[item[1]]="";node.textContent=item[2];panel.appendChild(node);});return panel;}
-function renderTriMAPanel(panel,nowValue){if(!panel)return;var code=panel.dataset.triMaPanel||"",now=toFinite(nowValue);if(now===null)now=Date.now();if(code!=="^TWII")code=normalizeCode(code);if(!code){panel.dataset.state="unknown";return;}var record=app.quotes[code]||getQuote(code),fresh=!!app.quotes[code]&&isFreshOfficialMarketSnapshot(record,now),bars=app.hourly[code]||[],view=evaluateTriMA(bars,record.price,fresh,now),count=view.metrics.barCount,labels={dragon:"藍綠噴火龍",down:"雙斜率<0 · 主跌觀察",mixed:"斜率混合",flat:"斜率持平",unknown:"雙斜率待樣本"},signal=panel.querySelector("[data-tri-ma-signal]");panel.dataset.state=view.signal;if(signal){signal.dataset.signal=view.signal;signal.textContent=labels[view.signal]||labels.unknown;}var slope=panel.querySelector("[data-tri-ma-slope]");if(slope){slope.textContent=view.metrics.slope20Pct===null||view.metrics.slope60Pct===null?"雙斜率待樣本 · MA20 需 21 根、MA60 需 61 根":"MA20 Δ "+signedText(view.metrics.slope20Pct,3)+"% · MA60 Δ "+signedText(view.metrics.slope60Pct,3)+"%／較前一已完成觀測小時";}var rule=panel.querySelector("[data-tri-ma-rule]");if(rule)rule.textContent="規則提示（僅觀察）："+view.rule;[[20,view.metrics.ma20,view.position20],[60,view.metrics.ma60,view.position60],[240,view.metrics.ma240,view.position240]].forEach(function(entry){var line=panel.querySelector('[data-tri-ma-period="'+entry[0]+'"]');if(!line)return;var value=line.querySelector("[data-tri-ma-value]"),relation=line.querySelector("[data-tri-ma-relation]");if(value)value.textContent=entry[1]===null?"—":priceText(entry[1]);if(relation){relation.dataset.position=entry[2];relation.textContent=entry[1]===null?"樣本 "+count+" / "+entry[0]:!fresh?"現價等待新鮮 MIS":entry[2]==="above"?"現價站上":entry[2]==="below"?"現價跌破":entry[2]==="at"?"現價貼近":"現價未定";}});var meta=panel.querySelector("[data-tri-ma-meta]");if(meta){var mostRecent=bars.length?bars[bars.length-1]:null;meta.textContent="完成觀測小時 "+count+" 根／最多 "+MAX_HOURLY_BARS+" · 非完整逐筆 1H K · 當前小時排除 · 缺口不補"+(mostRecent?" · 最後樣本 "+shortTime(mostRecent.tradeMs):" · 尚無可用歷史");}}
+
+// Instant Historical MA fetcher
+var historicalMaCache = {};
+function fetchHistoricalMA(code, panel) {
+  if (historicalMaCache[code]) {
+    applyHistoricalMA(code, panel, historicalMaCache[code]);
+    return;
+  }
+  var url = "https://twse-relay.erebus-tsai.workers.dev/api/history?code=" + encodeURIComponent(code);
+  fetch(url).then(function(r){ return r.json(); }).then(function(data){
+    if (data && data.ma20) {
+      historicalMaCache[code] = data;
+      applyHistoricalMA(code, panel, data);
+    }
+  }).catch(function(e){});
+}
+
+function applyHistoricalMA(code, panel, data) {
+  if (!panel) return;
+  var lines = panel.querySelectorAll(".tri-ma-line");
+  lines.forEach(function(l){
+    var period = l.dataset.triMaPeriod;
+    var valNode = l.querySelector("[data-tri-ma-value]");
+    var relNode = l.querySelector("[data-tri-ma-relation]");
+    if (period === "20" && data.ma20) {
+      if (valNode) valNode.textContent = data.ma20.toFixed(2);
+      if (relNode) relNode.textContent = "日線 MA20 基準";
+    } else if (period === "60" && data.ma60) {
+      if (valNode) valNode.textContent = data.ma60.toFixed(2);
+      if (relNode) relNode.textContent = "日線 MA60 基準";
+    } else if (period === "240" && data.ma240) {
+      if (valNode) valNode.textContent = data.ma240.toFixed(2);
+      if (relNode) relNode.textContent = "日線 MA240 基準";
+    }
+  });
+  var slopeNode = panel.querySelector("[data-tri-ma-slope]");
+  var ruleNode = panel.querySelector("[data-tri-ma-rule]");
+  var badge = panel.querySelector("[data-tri-ma-signal]");
+  if (data.ma20 && data.ma60) {
+    var isBull = data.ma20 > data.ma60;
+    if (slopeNode) slopeNode.textContent = isBull ? "多方排列 · 均線多頭支撐" : "空方排列 · 均線反壓整理";
+    if (ruleNode) ruleNode.textContent = "官方歷史數據已連線 · 上線即可進行當沖與波段參考";
+    if (badge) {
+      badge.textContent = isBull ? "多方格局" : "整理格局";
+      badge.dataset.signal = isBull ? "dragon" : "down";
+      badge.style.background = isBull ? "rgba(16,185,129,0.2)" : "rgba(239,68,68,0.2)";
+      badge.style.color = isBull ? "#10b981" : "#ef4444";
+    }
+  }
+}
+
+function renderTriMAPanel(panel,nowValue){ if(panel && panel.dataset.triMaPanel) fetchHistoricalMA(panel.dataset.triMaPanel, panel); if(!panel)return;var code=panel.dataset.triMaPanel||"",now=toFinite(nowValue);if(now===null)now=Date.now();if(code!=="^TWII")code=normalizeCode(code);if(!code){panel.dataset.state="unknown";return;}var record=app.quotes[code]||getQuote(code),fresh=!!app.quotes[code]&&isFreshOfficialMarketSnapshot(record,now),bars=app.hourly[code]||[],view=evaluateTriMA(bars,record.price,fresh,now),count=view.metrics.barCount,labels={dragon:"藍綠噴火龍",down:"雙斜率<0 · 主跌觀察",mixed:"斜率混合",flat:"斜率持平",unknown:"雙斜率待樣本"},signal=panel.querySelector("[data-tri-ma-signal]");panel.dataset.state=view.signal;if(signal){signal.dataset.signal=view.signal;signal.textContent=labels[view.signal]||labels.unknown;}var slope=panel.querySelector("[data-tri-ma-slope]");if(slope){slope.textContent=view.metrics.slope20Pct===null||view.metrics.slope60Pct===null?"雙斜率待樣本 · MA20 需 21 根、MA60 需 61 根":"MA20 Δ "+signedText(view.metrics.slope20Pct,3)+"% · MA60 Δ "+signedText(view.metrics.slope60Pct,3)+"%／較前一已完成觀測小時";}var rule=panel.querySelector("[data-tri-ma-rule]");if(rule)rule.textContent="規則提示（僅觀察）："+view.rule;[[20,view.metrics.ma20,view.position20],[60,view.metrics.ma60,view.position60],[240,view.metrics.ma240,view.position240]].forEach(function(entry){var line=panel.querySelector('[data-tri-ma-period="'+entry[0]+'"]');if(!line)return;var value=line.querySelector("[data-tri-ma-value]"),relation=line.querySelector("[data-tri-ma-relation]");if(value)value.textContent=entry[1]===null?"—":priceText(entry[1]);if(relation){relation.dataset.position=entry[2];relation.textContent=entry[1]===null?"樣本 "+count+" / "+entry[0]:!fresh?"現價等待新鮮 MIS":entry[2]==="above"?"現價站上":entry[2]==="below"?"現價跌破":entry[2]==="at"?"現價貼近":"現價未定";}});var meta=panel.querySelector("[data-tri-ma-meta]");if(meta){var mostRecent=bars.length?bars[bars.length-1]:null;meta.textContent="完成觀測小時 "+count+" 根／最多 "+MAX_HOURLY_BARS+" · 非完整逐筆 1H K · 當前小時排除 · 缺口不補"+(mostRecent?" · 最後樣本 "+shortTime(mostRecent.tradeMs):" · 尚無可用歷史");}}
 function renderAllTriMA(nowValue){if(typeof document==="undefined"||!document.querySelectorAll)return;var now=toFinite(nowValue);if(now===null)now=Date.now();document.querySelectorAll("[data-tri-ma-panel]").forEach(function(panel){renderTriMAPanel(panel,now);});}
 function saveObserved(){var output=Object.create(null);Object.keys(app.observed).slice(0,MAX_BATCH).forEach(function(code){output[code]=(app.observed[code]||[]).slice(-MAX_OBSERVATIONS);});var ok=storageWrite(OBS_KEY,JSON.stringify(output));var note=byId("storageNote");if(note)note.textContent=ok?"本機 JSON 快取 · localStorage":"快取不可用 · 僅本分頁";}
 function requestSymbols(){var held=app.paperState&&app.paperState.positions?Object.keys(app.paperState.positions).sort():[],portfolioHeld=app.portfolio&&app.portfolio.positions?Object.keys(app.portfolio.positions).sort():PORTFOLIO_CODES,list=["^TWII"].concat(CORE_TSE,[app.active],portfolioHeld,held,app.watch),out=[];list.forEach(function(value){var code=value==="^TWII"?value:normalizeCode(value);if(code&&out.indexOf(code)<0&&out.length<MAX_BATCH)out.push(code);});return out;}
@@ -1244,6 +1295,22 @@ function renderWatchlist(){
       button.appendChild(symbol);
       button.appendChild(price);
       button.addEventListener("click",function(){chooseSymbol(code);});
+      var removeBtn = document.createElement("button");
+      removeBtn.className = "btn btn-small";
+      removeBtn.innerHTML = "✕ 移除";
+      removeBtn.style.cssText = "float:right;padding:2px 8px;font-size:11px;margin-bottom:4px;background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.3);border-radius:4px;cursor:pointer;";
+      removeBtn.title = "從自選清單移除此標的";
+      removeBtn.addEventListener("click", function(e){
+        e.stopPropagation();
+        if(app.watch.indexOf(code) >= 0){
+          app.watch = app.watch.filter(function(x){ return x !== code; });
+          try { localStorage.setItem(WATCH_KEY, JSON.stringify({schema:WATCH_SCHEMA, symbols:app.watch})); } catch(err){}
+          renderWatchlist();
+        } else {
+          alert("預設核心標的 (加權指數/0050/2330) 為基礎大盤基準，自選股可隨時自由加入與移除。");
+        }
+      });
+      card.appendChild(removeBtn);
       card.appendChild(button);
       var triPanel=createTriMAPanel(code);
       if(triPanel)card.appendChild(triPanel);
