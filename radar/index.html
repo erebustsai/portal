@@ -519,6 +519,17 @@ body.manual-fallback:before{position:fixed;inset:0;z-index:100;background:rgba(4
   </section>
   <!-- ================= END TOP AI TRADING DECISION CARD ================= -->
 
+  <!-- ================= CATEGORIZED TAB NAVIGATION BAR ================= -->
+  <div class="radar-tabs-bar" style="margin: 16px 0 20px 0; display: flex; gap: 8px; flex-wrap: wrap; background: rgba(15,23,42,0.85); padding: 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+    <button type="button" class="tab-btn active" id="tabBtnTactics" onclick="switchRadarTab('tactics')" style="background: #38bdf8; color: #0f172a; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 800; font-size: 0.88rem; cursor: pointer; transition: all 0.2s;">🎯 戰術盤口 (當沖)</button>
+    <button type="button" class="tab-btn" id="tabBtnTrend" onclick="switchRadarTab('trend')" style="background: transparent; color: #94a3b8; border: 1px solid rgba(255,255,255,0.1); padding: 8px 16px; border-radius: 6px; font-weight: 700; font-size: 0.88rem; cursor: pointer; transition: all 0.2s;">📈 趨勢指標 (波段)</button>
+    <button type="button" class="tab-btn" id="tabBtnPortfolio" onclick="switchRadarTab('portfolio')" style="background: transparent; color: #94a3b8; border: 1px solid rgba(255,255,255,0.1); padding: 8px 16px; border-radius: 6px; font-weight: 700; font-size: 0.88rem; cursor: pointer; transition: all 0.2s;">💼 個人部位 (試算)</button>
+    <button type="button" class="tab-btn" id="tabBtnManual" onclick="switchRadarTab('manual')" style="background: transparent; color: #94a3b8; border: 1px solid rgba(255,255,255,0.1); padding: 8px 16px; border-radius: 6px; font-weight: 700; font-size: 0.88rem; cursor: pointer; transition: all 0.2s;">⚙️ 系統手冊 (架構)</button>
+    <button type="button" class="tab-btn" id="tabBtnAll" onclick="switchRadarTab('all')" style="background: transparent; color: #94a3b8; border: 1px solid rgba(255,255,255,0.1); padding: 8px 16px; border-radius: 6px; font-weight: 700; font-size: 0.88rem; cursor: pointer; transition: all 0.2s;">📑 展開全部面板</button>
+  </div>
+  <!-- ================= END TAB NAVIGATION BAR ================= -->
+
+
 
   <main class="workspace">
     <section class="panel signal-panel" id="marketSignalPanel" aria-labelledby="marketSignalTitle">
@@ -996,6 +1007,15 @@ var CORE_TSE=["0050","2330","2317","2454"],WATCH_KEY="radar.v38.watchlist.v1",WA
 var STABLE_MODE=(function(){try{return new URLSearchParams(window.location.search||"").get("motion")==="stable";}catch(error){return false;}})();
 if(STABLE_MODE&&typeof document!=="undefined"&&document.documentElement)document.documentElement.setAttribute("data-motion","stable");
 var app={active:"2330",watch:[],bookVertical:false,bookLayoutUserSet:false,chartZoom:1,sse:{source:null,url:"",retryTimer:0,retryCount:0,eventCount:0,lastEventMs:0,lastEventType:"",manualStop:true,connectedSince:0,stableTimer:0},aiPlans:Object.create(null),quotes:Object.create(null),observed:Object.create(null),hourly:Object.create(null),busy:false,pending:false,lastAttempt:0,pollMs:MIS_MIN_POLL_MS,providerPollMs:MIS_MIN_POLL_MS,serverRetryAtMs:0,timer:0,failures:0,bookNodes:null,watchNodes:Object.create(null),springStates:{bid:[],ask:[]},signalSprings:{vwap:{position:0,velocity:0,target:0},trade:{position:0,velocity:0,target:0},tradeFlash:{position:0,velocity:0,target:0},vwapPosition:{position:.5,velocity:0,target:.5}},signalNodes:{vwap:null,trade:null,tradeFlash:null,vwapBar:null,vwapDot:null},lastVWAPSignalState:"unknown",lastTradePulse:false,springRaf:0,springLast:0,signalEnvelope:null,paperState:null,paperRaw:null,paperError:"",paperMessage:"",paperBusy:false,paperQueue:Promise.resolve(),portfolio:null,portfolioError:"",portfolioMessage:"",uiAssertions:Object.create(null),uiAssertionSummary:null,bookRenderLastMs:null,bookRenderCommits:0,bookRenderOverBudget:0,bookRenderLastFrameMs:null,bookRenderGapMs:null,bookRenderGapCandidates:0,bookRenderBatcher:null,depthBoundarySummary:null,chartRenderSignature:"",chartBuffers:null,chartResizeObserver:null,chartRenderCount:0,chartRenderFrames:0,chartRenderLastMs:null,chartRenderOverBudget:0,chartRenderBatcher:null,lastObservedGcMs:0,memoryGcRuns:0,memoryGcLastAt:0,memoryGcRemovedPoints:0,memoryGcRemovedCodes:0,memoryGcRemovedHourlyBars:0,tradeFlashTimer:0,tradeFlashFrame:0,motionObserver:null,bookMotionVisible:true,contextLog:[],newsClusters:[],newsRaw:null,newsError:"",newsMessage:"",newsSequence:0};
+window.app=app;
+window.chooseSymbol=chooseSymbol;
+window.setActive=setActive;
+window.getQuote=getQuote;
+window.refreshMIS=refreshMIS;
+window.normalizeCode=normalizeCode;
+window.saveWatchlist=saveWatchlist;
+window.renderWatchlist=renderWatchlist;
+
 var byId=function(id){return typeof document!=="undefined"&&document.getElementById?document.getElementById(id):null;};
 
 function toFinite(value){if(value===null||value===undefined||typeof value==="boolean")return null;var text=String(value).trim().replace(/,/g,"");if(!text||text==="-"||text==="--"||text==="—"||/^null$/i.test(text))return null;var number=Number(text);return Number.isFinite(number)?number:null;}
@@ -1804,6 +1824,136 @@ function updateTopDecisionCard() {
 setInterval(function() {
   try { updateTopDecisionCard(); } catch(e){}
 }, 3000);
+</script>
+
+
+<script>
+window.currentRadarTab = 'tactics';
+
+function switchRadarTab(tab) {
+  window.currentRadarTab = tab;
+  var btns = {
+    'tactics': document.getElementById('tabBtnTactics'),
+    'trend': document.getElementById('tabBtnTrend'),
+    'portfolio': document.getElementById('tabBtnPortfolio'),
+    'manual': document.getElementById('tabBtnManual'),
+    'all': document.getElementById('tabBtnAll')
+  };
+
+  for (var k in btns) {
+    if (btns[k]) {
+      if (k === tab) {
+        btns[k].style.background = '#38bdf8';
+        btns[k].style.color = '#0f172a';
+      } else {
+        btns[k].style.background = 'transparent';
+        btns[k].style.color = '#94a3b8';
+      }
+    }
+  }
+
+  // Panel category map
+  var panels = {
+    'tactics': ['marketSignalPanel', 'aiDayPanel', 'bookPanel', 'imbalancePanel', 'vwapPanel', 'volumePanel', 'chartPanelWrap'],
+    'trend': ['marketStripWrap', 'watchlistWrap', 'contextEngineeringPanel'],
+    'portfolio': ['portfolioTracker', 'paperTradingPanel'],
+    'manual': ['flowPanelWrap', 'manualSectionWrap']
+  };
+
+  // Find all elements to toggle
+  var mStrip = document.querySelector('.market-strip');
+  var wList = document.getElementById('watchlist');
+  var chartPanel = document.querySelector('.chart-panel');
+  var imbPanel = document.querySelector('.imbalance-panel');
+  var vwapPanel = document.querySelector('.vwap-panel');
+  var volPanel = document.querySelector('.volume-panel');
+  var flowPanel = document.querySelector('.flow-panel');
+  var manSection = document.querySelector('.manual-section') || document.querySelector('.manual');
+
+  var pMap = {
+    'marketSignalPanel': document.getElementById('marketSignalPanel'),
+    'aiDayPanel': document.getElementById('aiDayPanel'),
+    'bookPanel': document.getElementById('bookPanel'),
+    'imbalancePanel': imbPanel,
+    'vwapPanel': vwapPanel,
+    'volumePanel': volPanel,
+    'chartPanelWrap': chartPanel,
+    'marketStripWrap': mStrip,
+    'watchlistWrap': wList,
+    'contextEngineeringPanel': document.getElementById('contextEngineeringPanel'),
+    'portfolioTracker': document.getElementById('portfolioTracker'),
+    'paperTradingPanel': document.getElementById('paperTradingPanel'),
+    'flowPanelWrap': flowPanel,
+    'manualSectionWrap': manSection
+  };
+
+  for (var pId in pMap) {
+    var el = pMap[pId];
+    if (!el) continue;
+    if (tab === 'all') {
+      el.style.display = '';
+    } else {
+      var isVisible = panels[tab] && panels[tab].indexOf(pId) !== -1;
+      el.style.display = isVisible ? '' : 'none';
+    }
+  }
+}
+
+function quickQuerySymbol() {
+  var input = document.getElementById('topQuickInput');
+  if (!input) return;
+  var code = String(input.value || '').trim().toUpperCase();
+  if (!code) return;
+
+  var appObj = window.app || {};
+  if (appObj.watch) {
+    if (appObj.watch.indexOf(code) === -1) {
+      appObj.watch.push(code);
+      if (typeof saveWatchlist === 'function') saveWatchlist();
+      if (typeof renderWatchlist === 'function') renderWatchlist();
+    }
+  }
+
+  if (typeof setActive === 'function') {
+    setActive(code);
+  } else if (typeof chooseSymbol === 'function') {
+    chooseSymbol(code);
+  }
+  
+  if (typeof refreshMIS === 'function') {
+    refreshMIS(true);
+  }
+
+  syncTopSymbolSelect();
+  updateTopDecisionCard();
+  input.value = '';
+}
+
+function syncTopSymbolSelect() {
+  var sel = document.getElementById('topSymbolSelect');
+  if (!sel) return;
+  var appObj = window.app || {};
+  var currentVal = appObj.active || '2330';
+  var list = appObj.watch && appObj.watch.length ? appObj.watch.slice() : ['0050', '2330', '2317', '2454'];
+  if (list.indexOf(currentVal) === -1) list.push(currentVal);
+
+  var out = '';
+  list.forEach(function(c) {
+    var rec = (typeof getQuote === 'function' ? getQuote(c) : null) || {};
+    var name = rec.name || (c==='2330'?'台積電':c==='0050'?'元大台灣50':c==='2317'?'鴻海':c==='2454'?'聯發科':c==='009816'?'凱基TOP50':'');
+    out += '<option value="' + c + '"' + (c===currentVal?' selected':'') + '>' + c + (name?' ' + name:'') + '</option>';
+  });
+  sel.innerHTML = out;
+}
+
+// Initial auto sync on DOM load
+document.addEventListener('DOMContentLoaded', function() {
+  setTimeout(function() {
+    syncTopSymbolSelect();
+    updateTopDecisionCard();
+    switchRadarTab('tactics');
+  }, 500);
+});
 </script>
 
 </body>
