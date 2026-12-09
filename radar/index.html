@@ -1045,12 +1045,12 @@ body.manual-fallback:before{position:fixed;inset:0;z-index:100;background:rgba(4
 "use strict";
 var MIS_ENDPOINT="https://twse-relay.erebus-tsai.workers.dev";
 var RADAR_VERSION="v7.0",SSE_MIN_BACKOFF_MS=1000,SSE_MAX_BACKOFF_MS=30000,SSE_EVENT_MAX_CHARS=65536,AI_SAMPLE_WINDOW=20,AI_SAMPLE_MAX_AGE_MS=1800000;
-var MIS_MIN_POLL_MS=1500,UI_TICK_MS=1500,MIS_TIMEOUT_MS=1200,MAX_PROVIDER_DELAY_MS=86400000,MAX_RECONNECT_BACKOFF_MS=30000,CHART_FRAME_BUDGET_MS=1000/60,MAX_PRICE=1000000000000,MAX_BATCH=12,MAX_OBSERVATIONS=600,MAX_OBSERVATION_CODES=12,OBSERVATION_MAX_AGE_MS=1800000,OBSERVATION_GC_INTERVAL_MS=60000,CHART_VIEW_WIDTH=1000,CHART_VIEW_HEIGHT=430,CHART_BUFFER_MAX_DPR=1.5,CHART_BUFFER_MAX_PIXELS=900000,SVG_NS="http://www.w3.org/2000/svg";
+var MIS_MIN_POLL_MS=1500,UI_TICK_MS=1500,MIS_TIMEOUT_MS=8000,MAX_PROVIDER_DELAY_MS=86400000,MAX_RECONNECT_BACKOFF_MS=30000,CHART_FRAME_BUDGET_MS=1000/60,MAX_PRICE=1000000000000,MAX_BATCH=12,MAX_OBSERVATIONS=600,MAX_OBSERVATION_CODES=12,OBSERVATION_MAX_AGE_MS=1800000,OBSERVATION_GC_INTERVAL_MS=60000,CHART_VIEW_WIDTH=1000,CHART_VIEW_HEIGHT=430,CHART_BUFFER_MAX_DPR=1.5,CHART_BUFFER_MAX_PIXELS=900000,SVG_NS="http://www.w3.org/2000/svg";
 var HOUR_MS=3600000,TAIPEI_OFFSET_MS=28800000,MAX_HOURLY_BARS=500,MAX_HOURLY_SAMPLES=100000,HOURLY_KEY="radar.v34.hourly-observations.v1",HOURLY_SCHEMA="radar-v34-hourly-observations.v1";
 var PORTFOLIO_KEY="radar.v35.directorPortfolio.v1",PORTFOLIO_SCHEMA="radar-v35-director-portfolio.v1",PORTFOLIO_CODES=["0050","009816"];
 var NEWS_KEY="radar.v37.localNewsClusters.v1",NEWS_SCHEMA="radar-v37-local-news-clusters.v1",NEWS_BATCH_MAX=15,NEWS_CLUSTER_LIMIT=80,NEWS_HEADLINE_MAX=200,NEWS_SIMILARITY_THRESHOLD=.82,NEWS_MIN_EXACT_LENGTH=10,CONTEXT_CORE_CODES=["0050","2330","2317"],CONTEXT_LOG_LIMIT=24,CONTEXT_LOG_DEDUPE_MS=30000;
 var PAPER_LEDGER_KEY="radar.v33.paperLedger.v1",PAPER_SCHEMA="radar-paper-ledger.v1",PAPER_DEFAULT_CASH_CENTS=100000000,PAPER_RATE_SCALE=1000000,PAPER_DEFAULT_COMMISSION_PPM=1425,PAPER_DEFAULT_TAX_PPM=1500,PAPER_MAX_RATE_PPM=100000,PAPER_MAX_SHARES=1000000,PAPER_MAX_LEDGER_ROWS=500;
-var CYCLE_YEAR=2026,CYCLE_PHASE="B",VWAP_WATCH_PCT=0.8,VWAP_HIGH_PCT=1.5,VWAP_MIN_OBSERVATIONS=3,VWAP_MAX_TRADE_AGE_MS=60000;
+var CYCLE_YEAR=2026,CYCLE_PHASE="B",VWAP_WATCH_PCT=0.8,VWAP_HIGH_PCT=1.5,VWAP_MIN_OBSERVATIONS=3,VWAP_MAX_TRADE_AGE_MS=180000;
 function readDesignNumber(name,fallback){try{if(typeof document!=="undefined"&&document.documentElement&&typeof window.getComputedStyle==="function"){var value=toFinite(window.getComputedStyle(document.documentElement).getPropertyValue(name));if(value!==null&&value>0)return value;}}catch(error){/* Use deterministic constants in reduced DOM environments. */}return fallback;}
 var SPRING_MASS=readDesignNumber("--motion-spring-mass",1),SPRING_STIFFNESS=readDesignNumber("--motion-spring-stiffness",180),SPRING_DAMPING=readDesignNumber("--motion-spring-damping",24),SPRING_REST_DELTA=readDesignNumber("--motion-spring-rest-delta",0.0015),SPRING_REST_SPEED=readDesignNumber("--motion-spring-rest-speed",0.015);
 var OPENING_GAP_EDGE_PCT=0.5,OPENING_MOMENTUM_EDGE_PCT=0.2,OPENING_FADE_EDGE_PCT=0.3;
@@ -1712,11 +1712,14 @@ function refreshMIS(force){
     return Promise.resolve(false);
   }
   var now=Date.now(),elapsed=now-app.lastAttempt,serverWait=Math.max(0,app.serverRetryAtMs-now);
-  var minimum=Math.max(MIS_MIN_POLL_MS,app.pollMs||MIS_MIN_POLL_MS,app.providerPollMs||MIS_MIN_POLL_MS,serverWait);
-  if(app.lastAttempt&&elapsed<minimum){
+  var minimum=force?MIS_MIN_POLL_MS:Math.max(MIS_MIN_POLL_MS,app.pollMs||MIS_MIN_POLL_MS,app.providerPollMs||MIS_MIN_POLL_MS,serverWait);
+  if(app.lastAttempt&&elapsed<minimum&&!force){
     scheduleFetch(minimum-elapsed);
-    if(force)setStatus("遵守 MIS userDelay／本機最小輪詢間隔；已排程稍後更新。","loading");
     return Promise.resolve(false);
+  }
+  if(force){
+    app.failures=0;
+    app.serverRetryAtMs=0;
   }
   if(window.navigator&&window.navigator.onLine===false){
     app.failures++;
